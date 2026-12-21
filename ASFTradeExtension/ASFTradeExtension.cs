@@ -2,6 +2,7 @@ using ArchiSteamFarm.Core;
 using ArchiSteamFarm.Helpers.Json;
 using ArchiSteamFarm.Plugins.Interfaces;
 using ArchiSteamFarm.Steam;
+using ArchiSteamFarm.Steam.Storage;
 using ASFTradeExtension.Core;
 using ASFTradeExtension.Data.Plugin;
 using System.ComponentModel;
@@ -13,7 +14,7 @@ using System.Text.Json;
 namespace ASFTradeExtension;
 
 [Export(typeof(IPlugin))]
-internal sealed class ASFTradeExtension : IASF, IBot, IBotCommand2, IGitHubPluginUpdates
+internal sealed class ASFTradeExtension : IASF, IBot, IBotCommand, IGitHubPluginUpdates
 {
     private const string ShortName = "ATE";
 
@@ -38,7 +39,7 @@ internal sealed class ASFTradeExtension : IASF, IBot, IBotCommand2, IGitHubPlugi
     /// </summary>
     /// <param name="additionalConfigProperties"></param>
     /// <returns></returns>
-    public Task OnASFInit(IReadOnlyDictionary<string, JsonElement>? additionalConfigProperties = null)
+    public Task OnASFInit(IReadOnlyDictionary<string, JsonElement>? additionalConfigProperties = null, CancellationToken cancelToken = default)
     {
         PluginConfig? config = null;
 
@@ -121,7 +122,7 @@ internal sealed class ASFTradeExtension : IASF, IBot, IBotCommand2, IGitHubPlugi
     /// 插件加载事件
     /// </summary>
     /// <returns></returns>
-    public Task OnLoaded()
+    public Task OnLoaded( CancellationToken cancelToken = default)
     {
         ASFLogger.LogGenericInfo(Langs.PluginContact);
         ASFLogger.LogGenericInfo(Langs.PluginInfo);
@@ -148,13 +149,13 @@ internal sealed class ASFTradeExtension : IASF, IBot, IBotCommand2, IGitHubPlugi
         return CardSetCache.LoadCacheFile();
     }
 
-    public Task OnBotDestroy(Bot bot)
+    public Task OnBotDestroy(Bot bot, CancellationToken cancelToken = default)
     {
         CoreHandlers.TryRemove(bot, out _);
         return Task.CompletedTask;
     }
 
-    public Task OnBotInit(Bot bot)
+    public Task OnBotInit(Bot bot, CancellationToken cancelToken = default)
     {
         var botHandler = new InventoryHandler(bot);
         CoreHandlers.TryAdd(bot, botHandler);
@@ -172,7 +173,7 @@ internal sealed class ASFTradeExtension : IASF, IBot, IBotCommand2, IGitHubPlugi
     /// <returns></returns>
     /// <exception cref="InvalidEnumArgumentException"></exception>
     /// <exception cref="InvalidOperationException"></exception>
-    public async Task<string?> OnBotCommand(Bot bot, EAccess access, string message, string[] args, ulong steamId = 0)
+    public async Task<string?> OnBotCommand(Bot bot, EBotUserAccess access, string message, string[] args, ulong steamId , CancellationToken cancelToken = default)
     {
         if (ASFEBridge)
         {
@@ -181,7 +182,7 @@ internal sealed class ASFTradeExtension : IASF, IBot, IBotCommand2, IGitHubPlugi
 
         if (!Enum.IsDefined(access))
         {
-            throw new InvalidEnumArgumentException(nameof(access), (int)access, typeof(EAccess));
+            throw new InvalidEnumArgumentException(nameof(access), (int)access, typeof(EBotUserAccess));
         }
 
         try
@@ -222,7 +223,7 @@ internal sealed class ASFTradeExtension : IASF, IBot, IBotCommand2, IGitHubPlugi
     /// <param name="args"></param>
     /// <returns></returns>
     /// <exception cref="InvalidOperationException"></exception>
-    private Task<string>? ResponseCommand(Bot bot, EAccess access, string cmd, string[] args)
+    private Task<string>? ResponseCommand(Bot bot, EBotUserAccess access, string cmd, string[] args, CancellationToken cancelToken = default)
     {
         var argLength = args.Length;
 
@@ -240,49 +241,49 @@ internal sealed class ASFTradeExtension : IASF, IBot, IBotCommand2, IGitHubPlugi
             {
                 //插件信息
                 "ASFTRADEEXTENSION" or
-                "ATE" when access >= EAccess.FamilySharing =>
+                "ATE" when access >= EBotUserAccess.FamilySharing =>
                     Task.FromResult(PluginInfo),
 
                 "GETMASTERBOT" or
                 "GETMASTER" or
-                "GM" when access >= EAccess.Master =>
+                "GM" when access >= EBotUserAccess.Master =>
                     Task.FromResult(Command.ResponseGetMasterBot()),
 
                 "SETMASTERBOT" or
                 "SETMASTER" or
-                "SM" when access >= EAccess.Master =>
+                "SM" when access >= EBotUserAccess.Master =>
                     Command.ResponseSetMasterBot(bot),
 
                 "GETEXCLUDELIST" or
                 "GETEXCLUDE" or
-                "GE" when access >= EAccess.Master =>
+                "GE" when access >= EBotUserAccess.Master =>
                     Task.FromResult(Command.ResponseGetExcludeList()),
 
                 "SETEXCLUDELIST" or
                 "SETEXCLUDE" or
-                "SE" when access >= EAccess.Master =>
+                "SE" when access >= EBotUserAccess.Master =>
                     Command.ResponseSetExcludeList(null),
 
                 //获取卡牌信息
                 "FULLSETLIST" or
-                "FSL" when access >= EAccess.Master =>
+                "FSL" when access >= EBotUserAccess.Master =>
                     Command.ResponseFullSetList(null, false),
 
                 "FULLSETLISTFOIL" or
-                "FSLF" when access >= EAccess.Master =>
+                "FSLF" when access >= EBotUserAccess.Master =>
                     Command.ResponseFullSetList(null, true),
 
                 //获取宝珠信息
                 "GEMSINFO" or
-                "GI" when access >= EAccess.Master =>
+                "GI" when access >= EBotUserAccess.Master =>
                     Command.ResponseGemsInfo(),
 
                 //重新加载库存
-                "RELOADCACHE" when access >= EAccess.Master =>
+                "RELOADCACHE" when access >= EBotUserAccess.Master =>
                     Command.ResponseReloadCache(),
 
                 //清除库存缓存
-                "CLEARCACHE" when access >= EAccess.Master =>
+                "CLEARCACHE" when access >= EBotUserAccess.Master =>
                     Command.ResponseClearCache(),
 
                 _ => null
@@ -291,94 +292,94 @@ internal sealed class ASFTradeExtension : IASF, IBot, IBotCommand2, IGitHubPlugi
             {
                 "GETMASTERBOT" or
                 "GETMASTER" or
-                "GM" when access >= EAccess.Master =>
+                "GM" when access >= EBotUserAccess.Master =>
                     Task.FromResult(Command.ResponseGetMasterBot()),
 
                 "SETMASTERBOT" or
                 "SETMASTER" or
-                "SM" when access >= EAccess.Master =>
+                "SM" when access >= EBotUserAccess.Master =>
                     Command.ResponseSetMasterBot(Utilities.GetArgsAsText(args, 1, ",")),
 
                 "GETEXCLUDELIST" or
                 "GETEXCLUDE" or
-                "GE" when access >= EAccess.Master =>
+                "GE" when access >= EBotUserAccess.Master =>
                     Task.FromResult(Command.ResponseGetExcludeList()),
 
                 "SETEXCLUDELIST" or
                 "SETEXCLUDE" or
-                "SE" when access >= EAccess.Master =>
+                "SE" when access >= EBotUserAccess.Master =>
                     Command.ResponseSetExcludeList(Utilities.GetArgsAsText(args, 1, ",")),
 
                 //获取卡牌信息
                 "FULLSETLIST" or
-                "FSL" when access >= EAccess.Master && argLength % 2 != 0 =>
+                "FSL" when access >= EBotUserAccess.Master && argLength % 2 != 0 =>
                     Command.ResponseFullSetList(Utilities.GetArgsAsText(args, 1, ","), false),
 
                 "FULLSETLISTFOIL" or
-                "FSLF" when access >= EAccess.Master && argLength % 2 != 0 =>
+                "FSLF" when access >= EBotUserAccess.Master && argLength % 2 != 0 =>
                     Command.ResponseFullSetList(Utilities.GetArgsAsText(args, 1, ","), true),
 
                 //获取指定游戏卡牌套数
                 "FULLSET" or
-                "FS" when access >= EAccess.Master =>
+                "FS" when access >= EBotUserAccess.Master =>
                     Command.ResponseFullSetCountOfGame(Utilities.GetArgsAsText(args, 1, ","), false),
 
                 "FULLSETFOIL" or
-                "FSF" when access >= EAccess.Master =>
+                "FSF" when access >= EBotUserAccess.Master =>
                     Command.ResponseFullSetCountOfGame(Utilities.GetArgsAsText(args, 1, ","), true),
 
                 //发送套卡给机器人
                 "SENDCARDSETBOT" or
-                "SCSB" when access >= EAccess.Master && argLength == 4 =>
+                "SCSB" when access >= EBotUserAccess.Master && argLength == 4 =>
                     Command.ResponseSendCardSetBot(args[1], args[2], args[3], autoConfirm, false),
 
                 //发送套卡给交易链接
                 "SENDCARDSET" or
-                "SCS" when access >= EAccess.Master && argLength == 4 =>
+                "SCS" when access >= EBotUserAccess.Master && argLength == 4 =>
                     Command.ResponseSendCardSet(args[1], args[2], args[3], autoConfirm, false),
 
                 //发送闪卡套卡给机器人
                 "SENDCARDSETBOTFOIL" or
-                "SCSBF" when access >= EAccess.Master && argLength == 4 =>
+                "SCSBF" when access >= EBotUserAccess.Master && argLength == 4 =>
                     Command.ResponseSendCardSetBot(args[1], args[2], args[3], autoConfirm, true),
 
                 //发送闪卡套卡给交易链接
                 "SENDCARDSETFOIL" or
-                "SCSF" when access >= EAccess.Master && argLength == 4 =>
+                "SCSF" when access >= EBotUserAccess.Master && argLength == 4 =>
                     Command.ResponseSendCardSet(args[1], args[2], args[3], autoConfirm, true),
 
                 //发送宝珠给机器人
                 "SENDGEMSBOT" or
-                "SGB" when access >= EAccess.Master && argLength == 3 =>
+                "SGB" when access >= EBotUserAccess.Master && argLength == 3 =>
                     Command.ResponseSendGemsBot(args[1], args[2], autoConfirm),
 
                 //发送宝珠给交易链接
                 "SENDGEMS" or
-                "SG" when access >= EAccess.Master && argLength == 3 =>
+                "SG" when access >= EBotUserAccess.Master && argLength == 3 =>
                     Command.ResponseSendGems(args[1], args[2], autoConfirm),
 
                 //发送成套卡牌
                 "SENDLEVELUP" or
-                "SLU" when argLength == 3 && access >= EAccess.Master =>
+                "SLU" when argLength == 3 && access >= EBotUserAccess.Master =>
                     Command.ResponseSendLevelUpTrade(args[1], args[2], autoConfirm),
 
                 "SENDLEVELUPSET" or
-                "SLUS" when argLength == 3 && access >= EAccess.Master =>
+                "SLUS" when argLength == 3 && access >= EBotUserAccess.Master =>
                     Command.ResponseSendLevelUpTradeSet(args[1], args[2], autoConfirm),
 
                 //重新加载库存
-                "RELOADCACHE" when access >= EAccess.Operator =>
+                "RELOADCACHE" when access >= EBotUserAccess.Operator =>
                     Command.ResponseReloadCache(),
 
                 //清除库存缓存
-                "CLEARCACHE" when access >= EAccess.Master =>
+                "CLEARCACHE" when access >= EBotUserAccess.Master =>
                     Command.ResponseClearCache(),
 
                 //转移库存
-                "TRANSFEREX" when access >= EAccess.Operator && argLength == 3 =>
+                "TRANSFEREX" when access >= EBotUserAccess.Operator && argLength == 3 =>
                     Command.ResponseTransferEx(bot, args[1], args[2], autoConfirm),
 
-                "TRANSFEREX^" when access >= EAccess.Operator && argLength == 4 =>
+                "TRANSFEREX^" when access >= EBotUserAccess.Operator && argLength == 4 =>
                     Command.ResponseTransferEx(bot, args[1], args[2], args[3], autoConfirm),
 
                 _ => null

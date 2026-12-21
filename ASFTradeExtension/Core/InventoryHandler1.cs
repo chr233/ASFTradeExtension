@@ -3,7 +3,6 @@ using ArchiSteamFarm.Steam;
 using ArchiSteamFarm.Steam.Data;
 using ArchiSteamFarm.Steam.Exchange;
 using ASFTradeExtension.Data.Core;
-using static ArchiSteamFarm.Steam.Exchange.ParseTradeResult;
 
 namespace ASFTradeExtension.Core;
 
@@ -477,7 +476,7 @@ public partial class InventoryHandler(Bot _bot)
     /// <param name="tradeResult"></param>
     public void AddInTradeItems(ParseTradeResult tradeResult)
     {
-        if (tradeResult.Result == EResult.Accepted)
+        if (tradeResult.Result == ETradeResult.Accepted)
         {
             if (tradeResult.ItemsToReceive != null)
             {
